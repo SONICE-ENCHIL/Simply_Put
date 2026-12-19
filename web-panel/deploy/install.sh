@@ -21,10 +21,10 @@ source "$PROJECT_DIR/deploy/lib-tls.sh"
 
 # When piped (e.g. curl | bash), stdin is not a TTY. Read prompts from /dev/tty when possible.
 read_tty() {
-  if [ -r /dev/tty ]; then
-    read "$@" < /dev/tty
+  if [ -t 0 ] && [ -r /dev/tty ]; then
+    read "$@" < /dev/tty || true
   else
-    read "$@" < /dev/null
+    read "$@" < /dev/null || true
   fi
 }
 
