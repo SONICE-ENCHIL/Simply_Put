@@ -1,0 +1,267 @@
+<%- include('../partials/head', { title: pageTitle + ' - Simply_Put' }) %>
+<div class="shell">
+  <%- include('../partials/sidebar', { role: 'admin' }) %>
+  <main class="main">
+    <div class="topbar">
+      <div class="top-left">
+        <div>
+          <h1 class="page-title"><%= pageTitle %></h1>
+          <p class="page-sub"><%= pageSubtitle %></p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="uptime-chip">Users <b><%= clients.length %></b></div>
+        <button class="icon-btn" type="button" id="themeToggleTop" aria-label="Toggle theme">☼</button>
+        <form method="POST" action="/logout" style="margin:0;">
+          <button class="signout-btn" type="submit">⇥ <span>Sign out</span></button>
+        </form>
+      </div>
+    </div>
+
+    <div class="content-wrap">
+      <% if (error) { %><div class="alert error"><%= error %></div><% } %>
+      <% if (success) { %><div class="alert success"><%= success %></div><% } %>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-kicker">Create User</div>
+            <h2>Create <%= managerKind === 'zivpn' ? 'ZiVPN' : (managerKind === 'udp' ? 'UDP Custom / SSH' : 'SSH') %> User</h2>
+            <div class="panel-sub">Admin-created users here are <b>direct users (not resellers)</b>. You can still manage reseller-owned users in the list below.</div>
+          </div>
+        </div>
+
+        <form method="POST" action="/admin/direct-clients/create">
+          <input type="hidden" name="returnTo" value="<%= currentPath %>">
+          <% if (managerKind === 'zivpn') { %>
+            <input type="hidden" name="type" value="zivpn">
+            <input type="hidden" name="protocols" value="zivpn">
+            <div class="grid-3">
+              <div>
+                <label>Username</label>
+                <input type="text" name="username" placeholder="e.g. zivpn01" required>
+              </div>
+              <div>
+                <label>ZiVPN Password (blank = auto)</label>
+                <input type="text" name="password" placeholder="auto-generate">
+              </div>
+              <div>
+                <label>Expiry Date (blank = never)</label>
+                <input type="date" name="expiryDate">
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top:10px;">
+              <div>
+                <label>Quota (GB, blank = unlimited)</label>
+                <input type="number" step="0.1" name="quotaGb" placeholder="unlimited">
+              </div>
+            </div>
+            <div class="muted" style="margin-top:10px;font-size:12px;">Terminal-consistent ZiVPN creation (App: <b>2 = ZiVPN</b>): creates a username + password, adds password to ZiVPN config, and stores the account for panel management.</div>
+          <% } else { %>
+            <input type="hidden" name="type" value="ssh">
+            <div class="grid-3">
+              <div>
+                <label>Username</label>
+                <input type="text" name="username" placeholder="e.g. user01" required>
+              </div>
+              <div>
+                <label>Password (blank = auto)</label>
+                <input type="text" name="password" placeholder="auto">
+              </div>
+              <div>
+                <label>Max Connections</label>
+                <input type="number" name="maxConnections" min="1" value="1">
+              </div>
+            </div>
+
+            <label>Protocols</label>
+            <div class="checkbox-row">
+              <% allProtocols.filter(p => p.key !== 'zivpn').forEach(p => { %>
+                <label class="checkbox-pill">
+                  <input type="checkbox" name="protocols" value="<%= p.key %>" <%= (managerKind === 'udp' ? p.key === 'ssh_udp' : (p.key === 'ssh_ws' || p.key === 'ssh_tls')) ? 'checked' : '' %>>
+                  <%= p.label %>
+                </label>
+              <% }) %>
+            </div>
+
+            <div class="grid-2" style="margin-top:10px;">
+              <div>
+                <label>Quota (GB, blank = unlimited)</label>
+                <input type="number" step="0.1" name="quotaGb" placeholder="unlimited">
+              </div>
+              <div>
+                <label>Expiry Date (blank = never)</label>
+                <input type="date" name="expiryDate">
+              </div>
+            </div>
+            <% if (managerKind === 'udp') { %>
+              <div class="muted" style="margin-top:10px;font-size:12px;">Creates an <b>SSH/UDP Custom</b> user (protocol <span class="mono">ssh_udp</span>). This is separate from <b>ZiVPN</b>.</div>
+            <% } %>
+          <% } %>
+
+          <button class="btn" type="submit">Create User</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-kicker">Users</div>
+            <h2><%= pageTitle %> Users</h2>
+            <div class="panel-sub">All matching users (admin direct + reseller users). Use actions to manage them.</div>
+          </div>
+          <div class="muted"><%= clients.length %> total</div>
+        </div>
+
+        <% if (clients.length === 0) { %>
+          <div class="empty-state">
+            <div class="empty-icon">🛰️</div>
+            <div class="empty-title">No users found</div>
+            <div>Create a user above or enable this protocol for reseller users.</div>
+          </div>
+        <% } else { %>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Owner</th>
+                  <th>Type</th>
+                  <th>Protocols</th>
+                  <th>Status</th>
+                  <th>Online</th>
+                  <th>Quota / Usage</th>
+                  <th>Expiry</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% clients.forEach(c => { %>
+                  <tr>
+                    <td class="mono">
+                      <% if (c.display_name) { %>
+                        <div><b><%= c.display_name %></b></div>
+                        <div class="muted" style="font-size:11px;"><%= c.type === 'zivpn' ? 'pass/id' : 'user' %>: <%= c.identifier %></div>
+                      <% } else { %>
+                        <%= c.identifier %>
+                      <% } %>
+                    </td>
+                    <td><span class="pill <%= c.ownerType === 'admin_direct' ? 'active' : '' %>"><%= c.ownerLabel %></span></td>
+                    <td><span class="pill <%= c.type === 'zivpn' ? 'active' : '' %>"><%= c.type === 'zivpn' ? 'ZiVPN' : 'SSH' %></span></td>
+                    <td style="font-size:12px;color:var(--muted); max-width:220px;"><%= (JSON.parse(c.protocols||'[]').join(', ') || (c.type==='zivpn' ? 'zivpn' : '-')) %></td>
+                    <td><span class="pill <%= c.status %>"><%= c.status %></span></td>
+                    <td class="mono"><%= c.type === 'ssh' ? ((c.onlineCount||0) + ' / ' + (c.max_connections||1)) : '—' %></td>
+                    <td class="mono">
+                      <%= c.quota_gb == null ? t('common.unlimited') : fmtData(c.quota_gb) %>
+                      <% if (c.usageGb != null) { %><div class="quota-text"><span class="quota-text-label">Used:</span> <span class="quota-text-value"><%= fmtData(c.usageGb) %></span></div><% } %>
+                    </td>
+                    <td class="mono"><%= c.expiry_date || t('common.never') %></td>
+                    <td class="actions-cell">
+                      <div class="action-menu" data-action-menu>
+                        <button type="button" class="action-menu-toggle" data-menu-toggle aria-haspopup="true" aria-expanded="false" aria-label="Actions">
+                          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="3" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="13" r="1.3" fill="currentColor"/></svg>
+                        </button>
+                        <div class="action-menu-dropdown">
+                          <button type="button" class="action-menu-item" onclick="toggleRow('edit-<%= c.id %>')">Edit</button>
+                          <button type="button" class="action-menu-item" onclick="toggleRow('pwd-<%= c.id %>')"><%= c.type === 'zivpn' ? 'Change ZiVPN Password' : 'Change Password' %></button>
+                          <button type="button" class="action-menu-item" onclick="toggleRow('conn-<%= c.id %>')">Connection Info</button>
+                          <div class="action-menu-divider"></div>
+                          <% if (c.type === 'ssh') { %>
+                          <form method="POST" action="/admin/clients/<%= c.id %>/reset-usage" class="inline" onsubmit="return confirm('Reset usage for this user?');">
+                            <input type="hidden" name="returnTo" value="<%= currentPath %>">
+                            <button class="action-menu-item" type="submit">Reset Usage</button>
+                          </form>
+                          <% } %>
+                          <form method="POST" action="/admin/clients/<%= c.id %>/toggle-lock" class="inline">
+                            <input type="hidden" name="returnTo" value="<%= currentPath %>">
+                            <button class="action-menu-item" type="submit"><%= c.status === 'locked_manual' ? 'Unlock' : 'Lock' %></button>
+                          </form>
+                          <form method="POST" action="/admin/clients/<%= c.id %>/delete" class="inline" onsubmit="return confirm('Delete this user?');">
+                            <input type="hidden" name="returnTo" value="<%= currentPath %>">
+                            <button class="action-menu-item danger" type="submit">Delete</button>
+                          </form>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <tr id="conn-<%= c.id %>" class="hidden-edit">
+                    <td colspan="9" class="detail-row-cell" style="background: var(--surface-alt);">
+                      <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start; padding: 0 4px 8px;">
+                        <div>
+                          <div style="font-size:12px;color:var(--muted); margin-bottom:6px;">Owner: <b style="color:var(--text);"><%= c.ownerLabel %></b></div>
+                          <% if (c.display_name) { %><div class="mono" style="font-size:12.5px;">Username: <%= c.display_name %></div><% } %>
+                          <div class="mono" style="font-size:12.5px;"><%= c.type === 'ssh' ? 'Username' : 'ZiVPN Password/ID' %>: <%= c.identifier %></div>
+                          <% if (c.type === 'ssh' && c.password) { %><div class="mono" style="font-size:12.5px;">Password: <%= c.password %></div><% } %>
+                        </div>
+                        <button type="button" class="btn-ghost small" onclick="toggleRow('conn-<%= c.id %>')">✕ Close</button>
+                      </div>
+                      <div style="padding: 0 4px 10px; display:flex; flex-wrap:wrap; gap:20px;">
+                        <% (c.connectionInfo || []).forEach(section => { %>
+                          <div>
+                            <div style="font-size:12.5px; font-weight:600; color: var(--cyan); margin-bottom:4px;"><%= section.title %></div>
+                            <% section.lines.forEach(line => { %>
+                              <div class="mono" style="font-size:12.5px; color: var(--text);"><%= line %></div>
+                            <% }) %>
+                          </div>
+                        <% }) %>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <tr id="edit-<%= c.id %>" class="hidden-edit">
+                    <td colspan="9" class="detail-row-cell" style="background: var(--surface-alt);">
+                      <div style="display:flex; justify-content:flex-end;"><button type="button" class="btn-ghost small" onclick="toggleRow('edit-<%= c.id %>')">✕ Close</button></div>
+                      <form method="POST" action="/admin/clients/<%= c.id %>/edit" class="grid-3" style="padding: 0 4px 10px;">
+                        <input type="hidden" name="returnTo" value="<%= currentPath %>">
+                        <% if (c.type === 'ssh') { %>
+                          <div>
+                            <label>Max Connections</label>
+                            <input type="number" name="maxConnections" value="<%= c.max_connections || 1 %>" min="1">
+                          </div>
+                        <% } %>
+                        <div>
+                          <label>Quota (GB, blank = unlimited)</label>
+                          <input type="number" step="0.1" name="quotaGb" value="<%= c.quota_gb == null ? '' : c.quota_gb %>">
+                        </div>
+                        <div>
+                          <label>Expiry Date</label>
+                          <input type="date" name="expiryDate" value="<%= c.expiry_date || '' %>">
+                        </div>
+                        <div style="align-self:end;">
+                          <button class="btn small" type="submit">Save</button>
+                        </div>
+                      </form>
+                    </td>
+                  </tr>
+
+                  <tr id="pwd-<%= c.id %>" class="hidden-edit">
+                    <td colspan="9" class="detail-row-cell" style="background: var(--surface-alt);">
+                      <div style="display:flex; justify-content:flex-end;"><button type="button" class="btn-ghost small" onclick="toggleRow('pwd-<%= c.id %>')">✕ Close</button></div>
+                      <form method="POST" action="/admin/clients/<%= c.id %>/password" class="grid-3" style="padding: 0 4px 10px;">
+                        <input type="hidden" name="returnTo" value="<%= currentPath %>">
+                        <div>
+                          <label><%= c.type === 'zivpn' ? 'New ZiVPN Password / Account ID' : 'New Password' %></label>
+                          <input type="text" name="new_password" placeholder="<%= c.type === 'zivpn' ? 'enter new ZiVPN password' : 'leave blank to auto-generate' %>" <%= c.type === 'zivpn' ? 'required' : '' %>>
+                        </div>
+                        <div style="align-self:end;">
+                          <button class="btn small" type="submit">Change Password</button>
+                        </div>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </main>
+</div>
+<style>.hidden-edit{display:none;}</style>
+<script>
+  function toggleRow(id){ const el=document.getElementById(id); if(el) el.classList.toggle('hidden-edit'); }
+</script>
+</body>
+</html>

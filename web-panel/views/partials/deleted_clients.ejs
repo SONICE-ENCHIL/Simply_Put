@@ -1,0 +1,35 @@
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <div class="panel-kicker">History</div>
+      <h2><%= t('deleted.title') %></h2>
+      <div class="panel-sub">Deleted accounts and quota retained for auditing.</div>
+    </div>
+  </div>
+  <% if (deletedClients.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-icon">🗂️</div>
+      <div class="empty-title">No deleted clients</div>
+      <div><%= t('deleted.empty') %></div>
+    </div>
+  <% } else { %>
+  <div class="table-scroll">
+  <table>
+    <thead>
+      <tr><th><%= t('clients.th.identifier') %></th><th><%= t('clients.th.type') %></th><th><%= t('deleted.th.quota_kept') %></th><th><%= t('deleted.th.created') %></th><th><%= t('deleted.th.deleted') %></th></tr>
+    </thead>
+    <tbody>
+      <% deletedClients.forEach(c => { %>
+      <tr>
+        <td class="mono"><%= c.identifier %></td>
+        <td><%= c.type === 'ssh' ? 'SSH' : 'ZiVPN' %></td>
+        <td class="mono"><%= c.usage_at_deletion_gb == null ? t('deleted.unlimited_uncounted') : fmtData(c.usage_at_deletion_gb) %></td>
+        <td class="mono"><%= c.created_at %></td>
+        <td class="mono"><%= c.deleted_at %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+  </div>
+  <% } %>
+</div>

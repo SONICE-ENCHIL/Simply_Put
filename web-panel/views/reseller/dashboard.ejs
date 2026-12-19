@@ -1,0 +1,98 @@
+<%- include('../partials/head', { title: 'My Clients - Simply_Put' }) %>
+<div class="shell">
+  <%- include('../partials/sidebar', { role: 'reseller' }) %>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="top-left">
+        <div>
+          <h1 class="page-title"><%= t('nav.my_clients') %></h1>
+          <p class="page-sub">
+            Manage your tunnel users, quota, and connection limits.
+            <span class="pill <%= reseller.status %>" style="margin-left:8px; vertical-align:middle;">
+              <%= reseller.status === 'active' ? t('common.account_active') : (reseller.status === 'locked_manual' ? t('common.account_locked') : t('common.account_expired')) %>
+            </span>
+          </p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="uptime-chip">Panel <b>Online</b></div>
+        <button class="icon-btn" type="button" id="themeToggleTop" aria-label="Toggle theme">☼</button>
+        <div class="user-chip"><div class="avatar"><%= (username || '?').charAt(0).toUpperCase() %></div><span class="user-chip-text"><%= t('common.connected_as') %> <b><%= username %></b></span></div>
+        <form method="POST" action="/logout" style="margin:0;">
+          <button class="signout-btn" type="submit">⇥ <span>Sign out</span></button>
+        </form>
+      </div>
+    </div>
+    <div class="content-wrap">
+
+    <% if (error) { %><div class="alert error"><%= error %></div><% } %>
+    <% if (success) { %><div class="alert success"><%= success %></div><% } %>
+
+    <% if (reseller.status !== 'active') { %>
+      <div class="alert error">
+        <%= t('reseller_dash.locked_msg') %><%= reseller.status === 'locked_expired' ? t('reseller_dash.locked_msg_expired') : '' %><%= t('reseller_dash.locked_msg_suffix') %>
+      </div>
+    <% } %>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label"><%= t('reseller_dash.stat.online_users') %></div>
+        <div class="stat-value"><%= stats.onlineClientCount %> / <%= reseller.max_users %></div>
+        <div class="quota-text"><span class="quota-text-label">Allocated connections:</span> <span class="quota-text-value"><%= stats.allocatedConnections %> / <%= reseller.max_users %></span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><%= t('reseller_dash.stat.quota_consumed') %></div>
+        <div class="stat-value">
+          <%= fmtData(stats.consumedTotalGb) %> / <%= reseller.data_quota_gb == null ? '∞' : fmtData(reseller.data_quota_gb) %>
+        </div>
+        <% if (reseller.data_quota_gb != null) { %>
+          <div class="quota-bar-track" style="margin-top:10px;">
+            <div class="quota-bar-fill" style="width: <%= Math.min(100, (stats.consumedTotalGb / reseller.data_quota_gb) * 100) %>%;"></div>
+          </div>
+        <% } %>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><%= t('reseller_dash.stat.locked_clients') %></div>
+        <div class="stat-value" style="color: var(--warning);"><%= stats.lockedClientCount %></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><%= t('reseller_dash.stat.expired_clients') %></div>
+        <div class="stat-value" style="color: var(--warning);"><%= stats.expiredClientCount %></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><%= t('reseller_dash.stat.account_expiry') %></div>
+        <div class="stat-value mono" style="font-size:18px;"><%= reseller.expiry_date || t('common.never') %></div>
+      </div>
+    </div>
+
+    <%- include('../partials/client_manager', {
+      createAction: '/reseller/clients',
+      clientBase: '/reseller/clients',
+      clients,
+      allowedProtocols
+    }) %>
+
+    <%- include('../partials/deleted_clients', { deletedClients }) %>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">Security</div>
+          <h2><%= t('reseller_dash.account_title') %></h2>
+          <div class="panel-sub">Update your reseller panel password.</div>
+        </div>
+      </div>
+      <form method="POST" action="/reseller/change-password">
+        <label><%= t('common.new_password') %></label>
+        <input type="password" name="new_password" required minlength="6">
+        <button class="btn" type="submit"><%= t('common.change_password') %></button>
+      </form>
+    </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>
+

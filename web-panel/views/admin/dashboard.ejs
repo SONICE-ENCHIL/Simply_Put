@@ -1,0 +1,384 @@
+<%- include('../partials/head', { title: 'Resellers - Simply_Put' }) %>
+<div class="shell">
+  <%- include('../partials/sidebar', { role: 'admin' }) %>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="top-left">
+        <div>
+          <h1 class="page-title">Dashboard</h1>
+          <p class="page-sub"><%= t('dash.admin.subtitle') %></p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="uptime-chip">Panel <b>Online</b></div>
+        <button class="icon-btn" type="button" id="themeToggleTop" aria-label="Toggle theme">☼</button>
+        <div class="user-chip"><div class="avatar"><%= (username || '?').charAt(0).toUpperCase() %></div><span class="user-chip-text"><%= t('common.connected_as') %> <b><%= username %></b></span></div>
+        <form method="POST" action="/logout" style="margin:0;">
+          <button class="signout-btn" type="submit">⇥ <span>Sign out</span></button>
+        </form>
+      </div>
+    </div>
+
+    <div class="content-wrap">
+    <% if (error) { %><div class="alert error"><%= error %></div><% } %>
+    <% if (success) { %><div class="alert success"><%= success %></div><% } %>
+
+    <%
+      const totalOnline = resellers.reduce((a, r) => a + r.stats.onlineClientCount, 0);
+      const totalMax = resellers.reduce((a, r) => a + r.max_users, 0);
+      const activeResellers = resellers.filter(r => r.status === 'active').length;
+      const lockedResellers = resellers.filter(r => r.status !== 'active').length;
+      const totalConsumed = resellers.reduce((a, r) => a + r.stats.consumedTotalGb, 0);
+      const hasUnlimited = resellers.some((r) => r.data_quota_gb == null);
+      const totalQuota = resellers.reduce((a, r) => a + (r.data_quota_gb || 0), 0);
+      const onlinePct = totalMax > 0 ? Math.min(100, Math.round((totalOnline / totalMax) * 100)) : 0;
+      const quotaPct = (!hasUnlimited && totalQuota > 0) ? Math.min(100, Math.round((totalConsumed / totalQuota) * 100)) : 0;
+      const resellerPct = resellers.length > 0 ? Math.min(100, Math.round((activeResellers / resellers.length) * 100)) : 0;
+    %>
+    <section class="metrics" aria-label="Panel overview">
+      <article class="metric-gauge-card">
+        <div class="gauge" style="--pct:<%= onlinePct %>"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="43" pathLength="100"/><circle class="value" cx="50" cy="50" r="43" pathLength="100"/></svg><strong><%= totalOnline %></strong><small>/ <%= totalMax %></small></div>
+        <h3>Online Users</h3>
+        <p>Connected users across all resellers</p>
+      </article>
+      <article class="metric-gauge-card">
+        <div class="gauge" style="--pct:<%= quotaPct %>"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="43" pathLength="100"/><circle class="value <%= quotaPct >= 90 ? 'warn' : '' %>" cx="50" cy="50" r="43" pathLength="100"/></svg><strong><%= hasUnlimited ? '∞' : quotaPct + '%' %></strong><small><%= hasUnlimited ? 'unlimited' : 'used' %></small></div>
+        <h3>Quota Usage</h3>
+        <p><%= fmtData(totalConsumed) %> / <%= hasUnlimited ? '∞' : fmtData(totalQuota) %> used</p>
+      </article>
+      <article class="metric-gauge-card">
+        <div class="gauge" style="--pct:<%= resellerPct %>"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="43" pathLength="100"/><circle class="value green" cx="50" cy="50" r="43" pathLength="100"/></svg><strong><%= activeResellers %></strong><small>/ <%= resellers.length %></small></div>
+        <h3>Active Resellers</h3>
+        <p><%= activeResellers %> active, <%= lockedResellers %> locked</p>
+      </article>
+      <article class="metric-gauge-card">
+        <div class="gauge" style="--pct:100"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="43" pathLength="100"/><circle class="value green" cx="50" cy="50" r="43" pathLength="100"/></svg><strong>OK</strong><small>Live</small></div>
+        <h3>Panel Status</h3>
+        <p>Simply_Put web panel is running</p>
+      </article>
+    </section>
+
+    <h2 class="section-title">Protocols</h2>
+    <section class="protocols" aria-label="Protocol status">
+      <article class="protocol"><div class="protocol-icon">♙</div><div><h3>SSH</h3><p>WebSocket · TLS · SlowDNS</p><div class="status">● Available</div><div class="muted" style="margin-top:8px;"><%= allClientsCount %> total users across panel</div></div></article>
+      <article class="protocol"><div class="protocol-icon">⚡</div><div><h3>UDP Custom</h3><p>SSH UDP / HTTP Custom users</p><div class="status">● Available</div><div class="muted" style="margin-top:8px;"><%= udpClients.length %> user(s)</div></div></article>
+      <article class="protocol"><div class="protocol-icon">▤</div><div><h3>ZiVPN UDP</h3><p>ZiVPN app accounts (separate protocol)</p><div class="status">● Available</div><div class="muted" style="margin-top:8px;"><%= zivpnClients.length %> user(s)</div></div></article>
+      <article class="protocol"><div class="protocol-icon">⚙</div><div><h3>Web Panel</h3><p>simplyput · HTTPS access</p><div class="status">● Running</div><div class="muted" style="margin-top:8px;"><%= directClients.length %> admin direct user(s)</div></div></article>
+    </section>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">Management</div>
+          <h2><%= t('dash.admin.all_resellers') %></h2>
+          <div class="panel-sub">Monitor reseller status, quota usage, and account limits.</div>
+        </div>
+      </div>
+      <% if (resellers.length === 0) { %>
+        <div class="empty-state">
+          <div class="empty-icon">👥</div>
+          <div class="empty-title">No resellers yet</div>
+          <div><%= t('dash.admin.empty_resellers') %></div>
+        </div>
+      <% } else { %>
+      <div class="table-scroll">
+  <table>
+        <thead>
+          <tr>
+            <th><%= t('dash.admin.th.reseller') %></th>
+            <th><%= t('dash.admin.th.status') %></th>
+            <th><%= t('dash.admin.th.online') %></th>
+            <th><%= t('dash.admin.th.quota') %></th>
+            <th><%= t('dash.admin.th.locked_expired') %></th>
+            <th><%= t('dash.admin.th.expiry') %></th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% resellers.forEach(r => { %>
+          <tr>
+            <td><a href="/admin/resellers/<%= r.id %>"><b><%= r.username %></b></a></td>
+            <td><span class="pill <%= r.status %>"><%= r.status === 'active' ? t('common.status.active') : (r.status === 'locked_manual' ? t('common.status.locked_manual') : t('common.status.locked_expired')) %></span></td>
+            <td class="mono"><%= r.stats.onlineClientCount %> / <%= r.max_users %></td>
+            <td class="mono">
+              <% if (r.data_quota_gb == null) { %><%= fmtData(r.stats.consumedTotalGb) %> / <%= t('common.unlimited') %><% } else { %>
+                <%= fmtData(r.stats.consumedTotalGb) %> / <%= fmtData(r.data_quota_gb) %>
+              <% } %>
+            </td>
+            <td class="mono"><%= r.stats.lockedClientCount %> / <%= r.stats.expiredClientCount %></td>
+            <td class="mono"><%= r.expiry_date || t('common.never') %></td>
+            <td><a href="/admin/resellers/<%= r.id %>" class="btn small subtle"><%= t('dash.admin.manage') %></a></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+  </div>
+      <% } %>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">Security</div>
+          <h2><%= t('dash.admin.account_title') %></h2>
+          <div class="panel-sub">Update your admin password for the web panel.</div>
+        </div>
+      </div>
+      <form method="POST" action="/admin/change-password">
+        <label><%= t('common.new_password') %></label>
+        <input type="password" name="new_password" required minlength="6">
+        <button class="btn" type="submit"><%= t('common.change_password') %></button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">Admin Direct Users</div>
+          <h2>Create User (Not Reseller)</h2>
+          <div class="panel-sub">Create a normal VPN user directly from admin. This user is not a reseller and is shown separately.</div>
+        </div>
+      </div>
+      <form method="POST" action="/admin/direct-clients">
+        <div class="grid-3">
+          <div>
+            <label>Account Type</label>
+            <select name="type" id="direct-client-type" onchange="toggleDirectClientFields()">
+              <option value="ssh">SSH / UDP Custom</option>
+              <option value="zivpn">ZiVPN UDP (App 2)</option>
+            </select>
+          </div>
+          <div id="direct-username-wrap">
+            <label id="direct-username-label"><%= t('form.username') %></label>
+            <input type="text" name="username" id="direct-username-input" placeholder="<%= t('form.username_placeholder') %>">
+          </div>
+          <div>
+            <label id="direct-password-label">Password (blank = auto)</label>
+            <input type="text" name="password" id="direct-password-input" placeholder="auto">
+          </div>
+        </div>
+        <div id="direct-ssh-fields">
+          <label>Protocols</label>
+          <div class="checkbox-row">
+            <% protocols.filter(p => p.key !== 'zivpn').forEach(p => { %>
+              <label class="checkbox-pill"><input type="checkbox" name="protocols" value="<%= p.key %>" <%= p.key === 'ssh_udp' ? 'checked' : '' %>> <%= p.label %></label>
+            <% }) %>
+          </div>
+          <div class="grid-3" style="margin-top:10px;">
+            <div>
+              <label><%= t('clients.edit.max_conn') %></label>
+              <input type="number" name="maxConnections" value="1" min="1">
+            </div>
+            <div>
+              <label><%= t('form.quota_client') %></label>
+              <input type="number" step="0.1" name="quotaGb" placeholder="<%= t('form.quota_placeholder') %>">
+            </div>
+            <div>
+              <label><%= t('common.expiry_date_empty_never') %></label>
+              <input type="date" name="expiryDate">
+            </div>
+          </div>
+        </div>
+        <div id="direct-zivpn-fields" style="display:none;">
+          <input type="hidden" name="protocols" value="zivpn" id="direct-zivpn-protocol" disabled>
+          <div class="muted" style="margin:8px 0 10px;font-size:12px;">ZiVPN creation uses the same terminal style: <b>username + password</b> (App 2 = ZiVPN).</div>
+          <div class="grid-2">
+            <div>
+              <label><%= t('form.quota_client') %></label>
+              <input type="number" step="0.1" name="quotaGb" placeholder="<%= t('form.quota_placeholder') %>">
+            </div>
+            <div>
+              <label><%= t('common.expiry_date_empty_never') %></label>
+              <input type="date" name="expiryDate">
+            </div>
+          </div>
+        </div>
+        <button class="btn" type="submit">Create Direct User</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">Admin Direct Users</div>
+          <h2>Direct Users (Not Resellers)</h2>
+          <div class="panel-sub">Users created by admin directly. They are separate from reseller-owned clients.</div>
+        </div>
+        <div class="muted"><%= directClients.length %> total</div>
+      </div>
+      <% if (directClients.length === 0) { %>
+        <div class="empty-state"><div class="empty-icon">👤</div><div class="empty-title">No direct users</div><div>Create a direct user above (not a reseller).</div></div>
+      <% } else { %>
+      <div class="table-scroll"><table>
+        <thead><tr><th>User</th><th>Type</th><th>Protocols</th><th>Status</th><th>Online</th><th>Quota</th><th>Expiry</th><th style="text-align:right;">Actions</th></tr></thead>
+        <tbody>
+          <% directClients.forEach(c => { %>
+            <tr>
+              <td class="mono">
+                <% if (c.display_name) { %>
+                  <div><b><%= c.display_name %></b></div>
+                  <div class="muted" style="font-size:11px;">pass/id: <%= c.identifier %></div>
+                <% } else { %>
+                  <%= c.identifier %>
+                <% } %>
+              </td>
+              <td><span class="pill <%= c.type === 'zivpn' ? 'active' : '' %>"><%= c.type === 'zivpn' ? 'ZiVPN' : 'SSH' %></span></td>
+              <td style="font-size:12px; color:var(--muted);"><%= (JSON.parse(c.protocols||'[]').join(', ') || (c.type==='zivpn'?'zivpn':'-')) %></td>
+              <td><span class="pill <%= c.status %>"><%= c.status %></span></td>
+              <td class="mono"><%= c.type === 'ssh' ? ((c.onlineCount||0) + ' / ' + (c.max_connections||1)) : '—' %></td>
+              <td class="mono"><%= c.quota_gb == null ? t('common.unlimited') : fmtData(c.quota_gb) %><% if (c.usageGb != null) { %><div class="quota-text"><span class="quota-text-label">Used:</span> <span class="quota-text-value"><%= fmtData(c.usageGb) %></span></div><% } %></td>
+              <td class="mono"><%= c.expiry_date || t('common.never') %></td>
+              <td class="actions-cell">
+                <form method="POST" action="/admin/clients/<%= c.id %>/toggle-lock" class="inline"><button class="btn small subtle" type="submit"><%= c.status === 'locked_manual' ? 'Unlock' : 'Lock' %></button></form>
+                <form method="POST" action="/admin/clients/<%= c.id %>/delete" class="inline" onsubmit="return confirm('Delete this user?')"><button class="btn small danger" type="submit">Delete</button></form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">Protocol Users</div>
+          <h2>UDP Custom Users</h2>
+          <div class="panel-sub">SSH users with UDP Custom protocol enabled (includes reseller and admin-direct users).</div>
+        </div>
+        <div class="muted"><%= udpClients.length %> total</div>
+      </div>
+      <% if (udpClients.length === 0) { %>
+        <div class="empty-state"><div class="empty-icon">⚡</div><div class="empty-title">No UDP Custom users</div><div>Users with <span class="mono">ssh_udp</span> will appear here.</div></div>
+      <% } else { %>
+      <div class="table-scroll"><table>
+        <thead><tr><th>User</th><th>Owner</th><th>Status</th><th>Online</th><th>Quota</th><th>Expiry</th></tr></thead>
+        <tbody>
+          <% udpClients.forEach(c => { %>
+            <tr>
+              <td class="mono"><%= c.identifier %></td>
+              <td><span class="pill <%= c.ownerType === 'admin_direct' ? 'active' : '' %>"><%= c.ownerLabel %></span></td>
+              <td><span class="pill <%= c.status %>"><%= c.status %></span></td>
+              <td class="mono"><%= (c.onlineCount||0) + ' / ' + (c.max_connections||1) %></td>
+              <td class="mono"><%= c.quota_gb == null ? t('common.unlimited') : fmtData(c.quota_gb) %></td>
+              <td class="mono"><%= c.expiry_date || t('common.never') %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">Protocol Users</div>
+          <h2>ZiVPN UDP Users</h2>
+          <div class="panel-sub">ZiVPN app accounts (separate from UDP Custom / SSH users).</div>
+        </div>
+        <div class="muted"><%= zivpnClients.length %> total</div>
+      </div>
+      <% if (zivpnClients.length === 0) { %>
+        <div class="empty-state"><div class="empty-icon">▤</div><div class="empty-title">No ZiVPN users</div><div>ZiVPN accounts will appear here.</div></div>
+      <% } else { %>
+      <div class="table-scroll"><table>
+        <thead><tr><th>User / Password</th><th>Owner</th><th>Status</th><th>Quota</th><th>Expiry</th></tr></thead>
+        <tbody>
+          <% zivpnClients.forEach(c => { %>
+            <tr>
+              <td class="mono"><% if (c.display_name) { %><div><b><%= c.display_name %></b></div><div class="muted" style="font-size:11px;">pass/id: <%= c.identifier %></div><% } else { %><%= c.identifier %><% } %></td>
+              <td><span class="pill <%= c.ownerType === 'admin_direct' ? 'active' : '' %>"><%= c.ownerLabel %></span></td>
+              <td><span class="pill <%= c.status %>"><%= c.status %></span></td>
+              <td class="mono"><%= c.quota_gb == null ? t('common.unlimited') : fmtData(c.quota_gb) %></td>
+              <td class="mono"><%= c.expiry_date || t('common.never') %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">Provisioning</div>
+          <h2><%= t('dash.admin.create_reseller_title') %></h2>
+          <div class="panel-sub">Create a reseller account with limits, protocol access, and expiry.</div>
+        </div>
+      </div>
+      <form method="POST" action="/admin/resellers">
+        <div class="grid-2">
+          <div>
+            <label><%= t('form.username') %></label>
+            <input type="text" name="username" required>
+          </div>
+          <div>
+            <label><%= t('form.password') %></label>
+            <input type="password" name="password" required>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label><%= t('form.max_users') %></label>
+            <input type="number" name="max_users" value="10" min="1" required>
+          </div>
+          <div>
+            <label><%= t('form.quota_total') %></label>
+            <input type="number" step="0.1" name="data_quota_gb" placeholder="<%= t('form.quota_placeholder') %>">
+          </div>
+          <div>
+            <label><%= t('common.expiry_date_empty_never') %></label>
+            <input type="date" name="expiry_date">
+          </div>
+        </div>
+
+        <label><%= t('form.allowed_protocols') %></label>
+        <div class="checkbox-row">
+          <% protocols.forEach(p => { %>
+            <label class="checkbox-pill"><input type="checkbox" name="protocols" value="<%= p.key %>"> <%= p.label %></label>
+          <% }) %>
+        </div>
+
+        <label><%= t('common.notes') %></label>
+        <textarea name="notes" rows="2"></textarea>
+
+        <button class="btn" type="submit"><%= t('dash.admin.create_reseller_submit') %></button>
+      </form>
+    </div>
+
+    </div>
+  </main>
+</div>
+<script>
+  function toggleDirectClientFields() {
+    const type = document.getElementById('direct-client-type');
+    if (!type) return;
+    const isSsh = type.value === 'ssh';
+    document.getElementById('direct-ssh-fields').style.display = isSsh ? 'block' : 'none';
+    document.getElementById('direct-zivpn-fields').style.display = isSsh ? 'none' : 'block';
+    // Username is used for both SSH and ZiVPN now (terminal-consistent ZiVPN creation).
+    document.getElementById('direct-username-wrap').style.display = 'block';
+    const userLabel = document.getElementById('direct-username-label');
+    const userInput = document.getElementById('direct-username-input');
+    const passLabel = document.getElementById('direct-password-label');
+    const passInput = document.getElementById('direct-password-input');
+    if (userLabel) userLabel.textContent = isSsh ? 'Username' : 'ZiVPN Username';
+    if (userInput) userInput.placeholder = isSsh ? 'e.g. ssh_user01' : 'e.g. zivpn_user01';
+    if (passLabel) passLabel.textContent = isSsh ? 'Password (blank = auto)' : 'ZiVPN Password (blank = auto)';
+    if (passInput) passInput.placeholder = 'auto';
+
+    const hidden = document.getElementById('direct-zivpn-protocol');
+    if (hidden) hidden.disabled = isSsh;
+    document.querySelectorAll('#direct-ssh-fields input, #direct-ssh-fields select, #direct-ssh-fields textarea').forEach((el) => {
+      if (el.id === 'direct-zivpn-protocol') return;
+      el.disabled = !isSsh;
+    });
+    const u = document.getElementById('direct-username-input');
+    if (u) u.required = true;
+  }
+  document.addEventListener('DOMContentLoaded', toggleDirectClientFields);
+</script>
+</body>
+</html>
+

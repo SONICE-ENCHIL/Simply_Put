@@ -1,0 +1,75 @@
+<div class="mobile-topbar">
+  <button class="nav-toggle" id="navToggle" aria-label="<%= t('nav.open_menu') %>" aria-expanded="false">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M2 4.5H16M2 9H16M2 13.5H16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+  </button>
+  <div class="brand" style="gap:10px; padding:0;">
+    <div class="brand-mark" style="width:36px;height:36px;border-radius:10px;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5-8 4.5-8-4.5Z" stroke="white" stroke-width="1.6"/><path d="m4 12 8 4.5 8-4.5M4 16.5 12 21l8-4.5" stroke="white" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </div>
+    <div>
+      <div style="font-size:14px;font-weight:800;line-height:1.1;">Simply_Put</div>
+      <div style="font-size:10px;color:var(--muted);">Panel</div>
+    </div>
+  </div>
+  <form method="POST" action="/logout" style="margin:0;">
+    <button type="submit" class="nav-toggle" aria-label="<%= t('nav.logout') %>" title="<%= t('nav.logout') %>">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M7 2.5H4a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 4 15.5h3M12 12.5 15.5 9 12 5.5M15.5 9H6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </form>
+</div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5-8 4.5-8-4.5Z" stroke="white" stroke-width="1.7"/><path d="m4 12 8 4.5 8-4.5M4 16.5 12 21l8-4.5" stroke="white" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </div>
+      <div>
+        <span class="brand-title">Simply_Put</span>
+        <small>by <b style="color:#7fa8ff;">Simply_Put</b></small>
+      </div>
+      <span class="version-tag">v<%= typeof version !== 'undefined' ? version : '2.0' %></span>
+    </div>
+  </div>
+
+  <% if (role === 'admin') { %>
+  <div class="nav-group">
+    <div class="nav-label">Main</div>
+    <a class="nav-link <%= currentPath === '/admin' ? 'active' : '' %>" href="/admin"><span class="nav-ico">▦</span><span>Dashboard</span></a>
+    <a class="nav-link <%= currentPath === '/admin/ssh' ? 'active' : '' %>" href="/admin/ssh"><span class="nav-ico">♙</span><span>SSH Manager</span></a>
+    <a class="nav-link <%= currentPath === '/admin/udp-custom' ? 'active' : '' %>" href="/admin/udp-custom"><span class="nav-ico">⚡</span><span>UDP Custom Manager</span></a>
+    <a class="nav-link <%= currentPath === '/admin/zivpn' ? 'active' : '' %>" href="/admin/zivpn"><span class="nav-ico">▤</span><span>ZiVPN Manager</span></a>
+  </div>
+  <div class="nav-group">
+    <div class="nav-label">System</div>
+    <a class="nav-link <%= currentPath === '/admin/system' ? 'active' : '' %>" href="/admin/system"><span class="nav-ico">⚙</span><span><%= t('nav.system') %></span></a>
+    <a class="nav-link <%= currentPath === '/admin/activity' ? 'active' : '' %>" href="/admin/activity"><span class="nav-ico">☷</span><span><%= t('nav.activity') %></span></a>
+  </div>
+  <% } else { %>
+  <div class="nav-group">
+    <div class="nav-label"><%= t('nav.account_group') %></div>
+    <a class="nav-link <%= currentPath === '/reseller' ? 'active' : '' %>" href="/reseller"><span class="nav-ico">▦</span><span><%= t('nav.my_clients') %></span></a>
+    <a class="nav-link <%= currentPath === '/reseller/activity' ? 'active' : '' %>" href="/reseller/activity"><span class="nav-ico">☷</span><span><%= t('nav.activity') %></span></a>
+  </div>
+  <% } %>
+
+  <div class="nav-group">
+    <div class="nav-label"><%= t('nav.info_group') %></div>
+    <a class="nav-link" href="/about" target="_blank" rel="noopener"><span class="nav-ico">ⓘ</span><span><%= t('nav.about') %></span></a>
+  </div>
+
+  <div class="sidebar-spacer"></div>
+
+  <div class="sidebar-foot">
+    <div class="lang-row">
+      <a href="/lang/fr" class="lang-pill <%= lang === 'fr' ? 'active' : '' %>">FR</a>
+      <a href="/lang/en" class="lang-pill <%= lang === 'en' ? 'active' : '' %>">EN</a>
+    </div>
+    <button class="btn-ghost" type="button" id="themeToggleBtn" style="width:100%; justify-content:center;">☼ Theme</button>
+    <form method="POST" action="/logout" style="margin:0;">
+      <button class="signout-btn" style="width:100%;" type="submit">⇥ <%= t('nav.logout') %></button>
+    </form>
+  </div>
+</aside>
+

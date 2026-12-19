@@ -1,0 +1,71 @@
+<%- include('partials/head', { title: 'About - Simply_Put Panel' }) %>
+
+<div class="about-shell">
+  <div class="about-card">
+    <div class="about-logo">Simply_Put</div>
+    <div class="about-tagline">Tunnel Panel • SSH / ZiVPN / SlowDNS</div>
+    <p class="about-quote">A cleaner web interface for managing your Simply_Put users, resellers, and server services.</p>
+
+    <div class="about-kv">
+      <div class="stat-card"><div class="stat-label">Panel</div><div class="stat-value">Web + Terminal</div><div class="stat-meta">Built for Simply_Put</div></div>
+      <div class="stat-card"><div class="stat-label">Focus</div><div class="stat-value">Fast Ops</div><div class="stat-meta">Manage accounts with ease</div></div>
+      <div class="stat-card"><div class="stat-label">Version</div><div class="stat-value">v<%= typeof version !== 'undefined' ? version : '2.0' %></div><div class="stat-meta">Current panel build</div></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:18px;">
+      <div class="panel-head" style="margin-bottom:12px;">
+        <div>
+          <div class="panel-kicker">About this project</div>
+          <h2 style="margin:0;">Simply_Put Web Panel</h2>
+        </div>
+      </div>
+      <p class="muted" style="margin-top:0; line-height:1.75; font-size:14px;">
+        This panel is integrated into Simply_Put to manage tunnel accounts and resellers from the browser.
+        It works alongside the terminal menu, sharing the same Simply_Put users and service data for a simpler workflow.
+      </p>
+      <p class="muted" style="margin-bottom:0; line-height:1.75; font-size:14px;">
+        Use the terminal for installation and maintenance, and use this web panel for day-to-day account management, monitoring, and admin actions.
+      </p>
+    </div>
+
+    <hr class="section-divider">
+
+    <div class="about-project-label" style="margin-bottom: 12px;">Community & Links</div>
+    <div class="about-links">
+      <a class="about-link" href="https://discord.gg/xGAGs69UHj" target="_blank" rel="noopener">
+        <span>💬</span> <span>Discord Community</span>
+      </a>
+      <a class="about-link" href="https://whatsapp.com/channel/0029Vb8ZJnsAYlUHo1uA6W0y" target="_blank" rel="noopener">
+        <span>📢</span> <span>WhatsApp Official Channel</span>
+      </a>
+      <a class="about-link" href="https://whatsapp.com/channel/0029Vb6yLAG9WtC0zbXeEo2t" target="_blank" rel="noopener">
+        <span>📢</span> <span>WhatsApp Official Channel 2</span>
+      </a>
+      <a class="about-link" href="https://chat.whatsapp.com/LUkXjJNfWrT8Fz7akxosH0" target="_blank" rel="noopener">
+        <span>👥</span> <span>WhatsApp Community</span>
+      </a>
+      <a class="about-link" href="https://t.me/addlist/CpQzYQfWwwxmYTk0" target="_blank" rel="noopener">
+        <span>💬</span> <span>Telegram Channel</span>
+      </a>
+      <a class="about-link" href="https://www.facebook.com/share/1BRrEoDWzQ/" target="_blank" rel="noopener">
+        <span>📘</span> <span>Facebook</span>
+      </a>
+      <a class="about-link" href="https://youtube.com/@labokingfreesurf?si=XfpF_ioL6JQv8rqr" target="_blank" rel="noopener">
+        <span>🎥</span> <span>YouTube Channel</span>
+      </a>
+    </div>
+
+    <p class="about-closing" style="margin-top:28px;">
+      Built for smoother Simply_Put management.
+    </p>
+
+    <div class="login-footer">
+      Simply_Put Panel v<%= typeof version !== 'undefined' ? version : '2.0' %>
+      <br>
+      <a href="/">← Back</a>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

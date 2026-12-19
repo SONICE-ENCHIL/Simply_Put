@@ -1,0 +1,50 @@
+<%- include('partials/head', { title: 'Login - Simply_Put Panel' }) %>
+<div class="login-shell">
+  <div class="login-card">
+    <div class="login-badge-wrap">
+      <div class="login-badge">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l7 3v5c0 5-3 7.5-7 9-4-1.5-7-4-7-9V5l7-3Z" stroke="currentColor" stroke-width="1.6"/><path d="m9 12 2 2 4-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Secure Admin Access
+      </div>
+    </div>
+    <div class="brand">
+      <svg class="pulse-mark" viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="15" cy="15" r="3" fill="#22D3EE"/>
+        <circle cx="15" cy="15" r="3" stroke="#7C5CFF" stroke-width="1.5" fill="none"/>
+        <circle cx="15" cy="15" r="3" stroke="#22D3EE" stroke-width="1.2" fill="none"/>
+      </svg>
+      Simply_Put
+    </div>
+    <p class="login-sub"><%= t('login.subtitle') %><br><span style="color:var(--muted);">Manage SSH, ZiVPN, and reseller accounts from one place.</span></p>
+
+    <div style="display:flex; justify-content:center; gap:10px; margin: -4px 0 18px; font-size: 12.5px;">
+      <a href="/lang/fr" style="padding:6px 10px; border-radius:999px; border:1px solid <%= lang === 'fr' ? 'rgba(124,92,255,0.35)' : 'var(--border)' %>; background:<%= lang === 'fr' ? 'rgba(124,92,255,0.12)' : 'transparent' %>; color: <%= lang === 'fr' ? '#f3efff' : 'var(--muted)' %>; font-weight: <%= lang === 'fr' ? '700' : '500' %>;">FR</a>
+      <a href="/lang/en" style="padding:6px 10px; border-radius:999px; border:1px solid <%= lang === 'en' ? 'rgba(124,92,255,0.35)' : 'var(--border)' %>; background:<%= lang === 'en' ? 'rgba(124,92,255,0.12)' : 'transparent' %>; color: <%= lang === 'en' ? '#f3efff' : 'var(--muted)' %>; font-weight: <%= lang === 'en' ? '700' : '500' %>;">EN</a>
+    </div>
+
+    <% if (error) { %><div class="alert error"><%= error %></div><% } %>
+
+    <form method="POST" action="/login">
+      <label for="username"><%= t('login.username') %></label>
+      <input type="text" id="username" name="username" placeholder="Enter your username" required autofocus autocomplete="username">
+
+      <label for="password"><%= t('login.password') %></label>
+      <input type="password" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password">
+
+      <button class="btn" type="submit" style="width:100%; margin-top:22px;"><%= t('login.submit') %></button>
+    </form>
+
+    <div class="login-meta">
+      <span>SSH / ZiVPN</span>
+      <span>Reseller Controls</span>
+      <span>Live Status</span>
+    </div>
+
+    <div class="login-footer">
+      Simply_Put Panel v<%= typeof version !== 'undefined' ? version : '2.0' %><br>
+      <a href="/about"><%= t('nav.about') %></a>
+    </div>
+  </div>
+</div>
+</body>
+</html>
